@@ -102,6 +102,9 @@ img{max-width:100%;display:block}
 .ev .where{margin:1px 0 0;color:var(--muted);font-size:15px}
 .ev .note{margin:4px 0 0;font-size:13.5px;color:var(--muted)}
 .pill{display:inline-block;border:1px solid var(--bike);color:var(--bike);border-radius:4px;padding:0 6px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-right:6px}
+.golink{margin:6px 0 0;font-size:14.5px}
+.go{color:var(--accent);font-weight:600;text-decoration:none;border-bottom:1px solid currentColor}
+.go:hover{border-bottom-width:2px}
 .empty{padding:18px 0;border-top:1px solid var(--line);color:var(--muted)}
 @media (max-width:460px){.ev{grid-template-columns:84px 1fr;gap:10px}}
 </style>
@@ -126,6 +129,7 @@ footer p{margin:0 0 6px;max-width:80ch}
 </style>
 <footer><div class="wrap">
   <p>Dates were checked against the organisers' published calendars on 1 January 2027. Several series are still provisional and dates can change, so confirm with the circuit or organiser before you travel.</p>
+  <p>Each event links to the circuit's or organiser's own website, where tickets are sold. Motorsport Solutions does not sell tickets.</p>
   <p>Photographs by Motorsport Solutions.</p>
 </div></footer>
 
@@ -165,6 +169,39 @@ function matches(ev) {
   return ev.k === k;
 }
 const inMonth = (ev, m) => ev.s <= iso(2027, m, 31) && ev.e >= iso(2027, m, 1);
+
+// Where each event's details and tickets live: the circuit for UK meetings, the organiser or series otherwise.
+const VENUE_SITES = [
+  [/donington/i, "donington-park.co.uk", "https://www.donington-park.co.uk/calendar"],
+  [/silverstone/i, "silverstone.co.uk", "https://www.silverstone.co.uk/events"],
+  [/brands hatch/i, "brandshatch.co.uk", "https://www.brandshatch.co.uk/"],
+  [/oulton/i, "oultonpark.co.uk", "https://www.oultonpark.co.uk/"],
+  [/snetterton/i, "snetterton.co.uk", "https://www.snetterton.co.uk/"],
+  [/cadwell/i, "cadwellpark.co.uk", "https://www.cadwellpark.co.uk/"],
+  [/thruxton/i, "thruxtonracing.co.uk", "https://thruxtonracing.co.uk/"],
+  [/knockhill/i, "knockhill.com", "https://knockhill.com/events/Knockhill-Racing-fixtures"],
+  [/croft/i, "croftcircuit.co.uk", "https://croftcircuit.co.uk/"],
+  [/anglesey/i, "angleseycircuit.co.uk", "https://www.angleseycircuit.co.uk/"],
+  [/castle combe/i, "castlecombecircuit.co.uk", "https://www.castlecombecircuit.co.uk/"],
+  [/lydden/i, "lyddenhill.co.uk", "https://lyddenhill.co.uk/"],
+  [/goodwood/i, "goodwood.com", "https://www.goodwood.com/"],
+  [/bicester/i, "bicestermotion.com", "https://bicestermotion.com/scramble"],
+  [/stoneleigh/i, "raceretro.com", "https://www.raceretro.com/"],
+  [/nec birmingham/i, "necclassicmotorshow.com", "https://www.necclassicmotorshow.com/"]
+];
+const SERIES_SITES = [
+  [/le mans classic/i, "lemansclassic.com", "https://www.lemansclassic.com/en/"],
+  [/24 hours of le mans/i, "24h-lemans.com", "https://www.24h-lemans.com/en/tickets"],
+  [/spa-classic/i, "peterauto.fr", "https://www.peterauto.fr/en/events/spa-classic/"],
+  [/^f1 world/i, "formula1.com", "https://www.formula1.com/"],
+  [/motogp/i, "motogp.com", "https://www.motogp.com/en/calendar"],
+  [/british superbike/i, "britishsuperbike.com", "https://www.britishsuperbike.com/"],
+  [/world rally/i, "wrc.com", "https://www.wrc.com/"]
+];
+function siteFor(ev) {
+  const hit = (UK.has(ev.co) && VENUE_SITES.find(s => s[0].test(ev.v))) || SERIES_SITES.find(s => s[0].test(ev.c)) || VENUE_SITES.find(s => s[0].test(ev.v));
+  return hit ? [hit[1], hit[2]] : null;
+}
 
 function when(ev) {
   const a = parse(ev.s), b = parse(ev.e);
@@ -241,6 +278,13 @@ function renderList(list) {
       const rest = ev.n.replace(/^\s*provisional[\s;,.:-]*/i, "");
       if (rest) note.append(rest);
       body.append(note);
+    }
+    const site = siteFor(ev);
+    if (site) {
+      const a = el("a", "go", "Details and tickets at " + site[0] + " ›");
+      a.href = site[1]; a.target = "_blank"; a.rel = "noopener";
+      a.setAttribute("aria-label", ev.c + ": details and tickets at " + site[0]);
+      const p = el("p", "golink"); p.append(a); body.append(p);
     }
     row.append(w, body); box.append(row);
   });
